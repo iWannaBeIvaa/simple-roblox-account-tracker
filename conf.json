@@ -1,0 +1,12 @@
+{
+  "target_id": 0,
+  "webhook_url": "",
+  "cookie": "",
+  "check_interval": 90,
+  "track_online": false,
+  "track_offline": false,
+  "track_friends": true,
+  "track_avatar": true,
+  "track_groups": false,
+  "use_embed": true
+}
