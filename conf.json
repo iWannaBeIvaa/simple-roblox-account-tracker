@@ -6,7 +6,12 @@
   "track_online": false,
   "track_offline": false,
   "track_friends": true,
+  "track_followers": false,
+  "track_followings": false,
   "track_avatar": true,
   "track_groups": false,
-  "use_embed": true
+  "use_embed": true,
+  "ping_ids": [],
+  "ping_everyone": false,
+  "ping_here": false
 }

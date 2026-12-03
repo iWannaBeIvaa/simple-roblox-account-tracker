@@ -8,10 +8,12 @@ HEADERS = {
 
 
 def send_discord(webhook_url, title, description, color=0x00ff00,
-                 image_url=None, use_embed=True):
+                 image_url=None, use_embed=True, ping_text=""):
     if not webhook_url or "discord.com/api/webhooks" not in webhook_url:
         print("[Discord] webhook not set")
         return
+
+    prefix = f"{ping_text} " if ping_text else ""
 
     if use_embed:
         embed = {
@@ -23,9 +25,10 @@ def send_discord(webhook_url, title, description, color=0x00ff00,
         }
         if image_url:
             embed["image"] = {"url": image_url}
-        payload = {"embeds": [embed]}
+        
+        payload = {"content": prefix.strip(), "embeds": [embed]}
     else:
-        text = f"**{title}**\n{description}"
+        text = f"{prefix}**{title}**\n{description}"
         payload = {"content": text[:2000]}
 
     try:
@@ -66,6 +69,60 @@ def get_friends(cookies, user_id):
     except Exception as e:
         print(f"[Friends] {e}")
     return None
+
+
+def get_followers(cookies, user_id):
+    all_followers = set()
+    cursor = ""
+    while True:
+        url = f"https://friends.roblox.com/v1/users/{user_id}/followers"
+        params = {"limit": 100, "sortOrder": "Asc"}
+        if cursor:
+            params["cursor"] = cursor
+        try:
+            r = requests.get(url, params=params, headers=HEADERS, cookies=cookies, timeout=10)
+            if r.status_code == 200:
+                data = r.json()
+                for f in data.get("data", []):
+                    all_followers.add(str(f["id"]))
+                cursor = data.get("nextPageCursor")
+                if not cursor:
+                    break
+            elif r.status_code in (401, 403):
+                return None
+            else:
+                break
+        except Exception as e:
+            print(f"[Followers] {e}")
+            break
+    return all_followers
+
+
+def get_followings(cookies, user_id):
+    all_followings = set()
+    cursor = ""
+    while True:
+        url = f"https://friends.roblox.com/v1/users/{user_id}/followings"
+        params = {"limit": 100, "sortOrder": "Asc"}
+        if cursor:
+            params["cursor"] = cursor
+        try:
+            r = requests.get(url, params=params, headers=HEADERS, cookies=cookies, timeout=10)
+            if r.status_code == 200:
+                data = r.json()
+                for f in data.get("data", []):
+                    all_followings.add(str(f["id"]))
+                cursor = data.get("nextPageCursor")
+                if not cursor:
+                    break
+            elif r.status_code in (401, 403):
+                return None
+            else:
+                break
+        except Exception as e:
+            print(f"[Followings] {e}")
+            break
+    return all_followings
 
 
 def get_avatar_url(cookies, user_id):
@@ -127,7 +184,6 @@ def get_user_info(cookies, user_id):
 
 
 def get_groups(cookies, user_id):
-    """[beta] legacy endpoint, requires cookie."""
     url = f"https://groups.roblox.com/v2/users/{user_id}/groups/roles"
     params = {
         "includeLocked": "false",
@@ -163,3 +219,22 @@ def get_group_details(group_ids):
     except Exception as e:
         print(f"[GroupDetails] {e}")
     return {}
+
+
+def get_user_id_by_username(username):
+    if not username:
+        return None
+    url = "https://users.roblox.com/v1/usernames/users"
+    payload = {
+        "usernames": [username],
+        "excludeBannedUsers": True
+    }
+    try:
+        r = requests.post(url, json=payload, headers=HEADERS, timeout=10)
+        if r.status_code == 200:
+            data = r.json().get("data", [])
+            if data:
+                return data[0]["id"]
+    except Exception as e:
+        print(f"[UsernameResolve] {e}")
+    return None
